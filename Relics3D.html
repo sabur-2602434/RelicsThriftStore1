@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RELICS — Pre-loved, Reimagined</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+
+<!-- Three.js + GLTFLoader + OrbitControls + Studio Environment for Real 3D Sneaker -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+
+<style>
+:root {
+--cream:#f4f0e8;
+--paper:#fffdf8;
+--ink:#20231e;
+--muted:#77786e;
+--green:#334c3b;
+--lime:#d9ed9b;
+--line:rgba(32,35,30,.15);
+--serif:"Playfair Display",Georgia,serif;
+--sans:"DM Sans",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--cream);color:var(--ink);font-family:var(--sans);overflow-x:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.announcement{padding:10px;background:var(--green);color:white;text-align:center;font-size:11px;letter-spacing:.13em;text-transform:uppercase;position:relative;z-index:12}
+.navbar{min-height:76px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);position:relative;z-index:12;background:rgba(244,240,232,0.85);backdrop-filter:blur(8px)}
+.logo{font-size:27px;font-weight:700;letter-spacing:.12em}
+.logo span{color:#7c8c55}
+.nav-links{display:flex;align-items:center;gap:30px;font-size:13px}
+.nav-links a:hover{opacity:.55}
+.nav-actions{display:flex;align-items:center;gap:12px}
+.bag-button,.menu-button{border:1px solid var(--ink);border-radius:99px;padding:11px 17px;background:transparent;color:var(--ink);font-size:12px;transition:.2s}
+.bag-button:hover,.menu-button:hover{background:var(--ink);color:white}
+.menu-button{display:none}
+
+/* Hero & Real 3D Pop-Out Stage */
+.hero{min-height:680px;padding:72px 6%;position:relative;overflow:visible;display:flex;align-items:center}
+.hero-copy{position:relative;z-index:4;max-width:560px;pointer-events:auto}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted)}
+.eyebrow:before{content:"";width:24px;height:1px;background:currentColor}
+.hero h1{margin:25px 0;font-family:var(--serif);font-size:clamp(58px,8.5vw,114px);line-height:.94;letter-spacing:-.065em;font-weight:500}
+.hero h1 em{color:#6e8154;font-weight:500}
+.hero-copy p{max-width:380px;margin-bottom:30px;color:var(--muted);font-size:15px;line-height:1.8}
+.primary-button{display:inline-flex;align-items:center;gap:20px;border:0;border-radius:99px;padding:16px 22px;background:var(--ink);color:white;font-size:12px;transition:.25s}
+.primary-button:hover{background:var(--green);transform:translateY(-2px)}
+.primary-button span{font-size:18px}
+.hero-note{margin-top:42px;color:var(--muted);font-size:11px;letter-spacing:.06em}
+
+/* 3D Canvas Container - Pops out over hero boundaries */
+.shoe-3d-stage{
+position:absolute;
+top:-45px;
+right:0;
+width:58%;
+height:calc(100% + 100px);
+z-index:3;
+cursor:grab;
+touch-action:none;
+}
+.shoe-3d-stage:active{cursor:grabbing}
+.shoe-3d-stage canvas{display:block;width:100%;height:100%}
+
+/* Subtle floating glass badge & drag hint */
+.shoe-badge{
+position:absolute;
+bottom:72px;
+right:7%;
+z-index:5;
+display:flex;
+align-items:center;
+gap:10px;
+padding:10px 16px;
+border-radius:99px;
+background:rgba(255,253,248,0.84);
+backdrop-filter:blur(10px);
+border:1px solid var(--line);
+box-shadow:0 14px 30px rgba(32,35,30,0.08);
+font-size:11px;
+letter-spacing:.06em;
+color:var(--ink);
+pointer-events:none;
+user-select:none;
+}
+.shoe-badge .dot{
+width:8px;
+height:8px;
+border-radius:50%;
+background:var(--green);
+box-shadow:0 0 0 4px var(--lime);
+}
+.shoe-orbit-ring{
+position:absolute;
+right:11%;
+top:50%;
+transform:translateY(-50%) rotate(-12deg);
+width:clamp(280px,34vw,460px);
+height:clamp(280px,34vw,460px);
+border-radius:50%;
+border:1px dashed rgba(51,76,59,0.22);
+background:radial-gradient(circle, rgba(217,237,155,0.34) 0%, rgba(244,240,232,0) 70%);
+z-index:1;
+pointer-events:none;
+}
+
+.ticker{position:relative;z-index:4;overflow:hidden;padding:17px 0;background:var(--lime);white-space:nowrap}
+.ticker-track{display:inline-flex;gap:35px;min-width:max-content;animation:ticker 28s linear infinite;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.ticker-track span:after{content:"✳";margin-left:35px}
+@keyframes ticker{to{transform:translateX(-50%)}}
+
+section{padding:90px 6%}
+.section-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:34px}
+.section-heading h2{margin-top:12px;font-family:var(--serif);font-size:clamp(38px,5vw,64px);font-weight:500;letter-spacing:-.05em;line-height:1}
+.section-heading p{max-width:270px;color:var(--muted);font-size:13px;line-height:1.7}
+.filters{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:26px}
+.filter-button{border:1px solid var(--line);border-radius:99px;padding:10px 17px;background:transparent;font-size:12px;transition:.2s}
+.filter-button.active,.filter-button:hover{background:var(--ink);color:white;border-color:var(--ink)}
+
+/* 3D Perspective Tilt on Product Cards */
+.product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 14px;perspective:1200px}
+.product-card{min-width:0;animation:rise .55s both;cursor:pointer;transition:transform .25s ease-out;transform-style:preserve-3d}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.product-image{position:relative;overflow:hidden;aspect-ratio:.78;background:#e5dfd4;border-radius:4px;box-shadow:0 10px 25px rgba(32,35,30,0.06)}
+.product-image img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}
+.product-card:hover .product-image img{transform:scale(1.06)}
+.product-tag{position:absolute;top:12px;left:12px;padding:7px 10px;border-radius:99px;background:var(--paper);font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+.quick-view{position:absolute;left:12px;right:62px;bottom:12px;padding:13px;border:0;border-radius:99px;background:var(--paper);font-size:11px;opacity:0;transform:translateY(6px);transition:.2s}
+.product-card:hover .quick-view{opacity:1;transform:translateY(0)}
+.add-button{position:absolute;right:12px;bottom:12px;width:42px;height:42px;border:0;border-radius:50%;background:var(--paper);font-size:24px;line-height:1;transition:.25s}
+.add-button:hover{background:var(--lime);transform:rotate(90deg)}
+.product-info{display:flex;justify-content:space-between;gap:12px;padding-top:14px;font-size:13px}
+.product-info h3{font-size:13px;font-weight:600}
+.product-info p{margin-top:5px;color:var(--muted);font-size:11px}
+.product-price{white-space:nowrap;font-weight:600}
+
+.story{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8%;background:#e7e5d8}
+.story-image,.story-image img{min-height:470px}
+.story-image{overflow:hidden}
+.story-image img{width:100%;height:100%;object-fit:cover;display:block}
+.story-copy h2{margin:18px 0 22px;font-family:var(--serif);font-size:clamp(40px,5vw,68px);line-height:1;letter-spacing:-.05em;font-weight:500}
+.story-copy p{max-width:430px;margin-bottom:24px;color:#66685e;font-size:14px;line-height:1.9}
+.text-link{display:inline-flex;gap:12px;align-items:center;border-bottom:1px solid var(--ink);padding-bottom:7px;font-size:12px}
+.newsletter{text-align:center;background:var(--green);color:white}
+.newsletter .eyebrow{color:#d4dfc8}
+.newsletter h2{margin:18px auto;max-width:700px;font-family:var(--serif);font-size:clamp(40px,6vw,75px);font-weight:500;letter-spacing:-.05em;line-height:1}
+.newsletter p{margin:0 auto 25px;max-width:420px;color:#d4dfd2;font-size:13px;line-height:1.8}
+.newsletter-form{display:flex;gap:8px;max-width:450px;margin:auto}
+.newsletter-form input{min-width:0;flex:1;border:1px solid #ffffff66;border-radius:99px;padding:14px 18px;background:transparent;color:white;outline:none}
+.newsletter-form input::placeholder{color:#d4dfd2}
+.newsletter-form button{border:0;border-radius:99px;padding:14px 20px;background:var(--lime);font-size:12px}
+footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:28px 6%;font-size:11px;color:var(--muted)}
+footer .logo{color:var(--ink);font-size:20px}
+
+/* Shared overlays */
+.overlay{position:fixed;inset:0;z-index:30;background:#1214117a;opacity:0;visibility:hidden;transition:.25s}
+.overlay.show{opacity:1;visibility:visible}
+.product-modal{position:fixed;inset:0;z-index:32;display:grid;place-items:center;padding:20px;opacity:0;visibility:hidden;transition:.25s}
+.product-modal.show{opacity:1;visibility:visible}
+.product-panel{position:relative;width:min(1000px,100%);max-height:92dvh;overflow:auto;background:var(--paper);padding:24px;transform:translateY(15px);transition:.25s}
+.product-modal.show .product-panel{transform:translateY(0)}
+.modal-close{position:absolute;top:15px;right:15px;z-index:3;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--paper);font-size:24px}
+.product-detail{display:grid;grid-template-columns:1.05fr 1fr;gap:35px}
+.gallery{min-width:0}
+.main-photo-wrap{position:relative;background:#e5dfd4;aspect-ratio:.9;overflow:hidden}
+.main-photo{width:100%;height:100%;object-fit:cover;display:block}
+.gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:#fffdf8e8;font-size:21px}
+.gallery-arrow.prev{left:12px}
+.gallery-arrow.next{right:12px}
+.thumbnails{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.thumbnail{aspect-ratio:1;border:2px solid transparent;padding:0;background:#e5dfd4;overflow:hidden}
+.thumbnail.active{border-color:var(--green)}
+.thumbnail img{width:100%;height:100%;object-fit:cover;display:block}
+.detail-copy{padding:28px 10px 15px 0}
+.detail-tag{color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.detail-copy h2{margin:13px 0 10px;font-family:var(--serif);font-size:clamp(32px,4vw,48px);font-weight:500;line-height:1.05}
+.detail-price{font-size:16px;font-weight:600}
+.detail-description{margin:22px 0;color:var(--muted);font-size:13px;line-height:1.9}
+.detail-meta{display:grid;gap:9px;padding:17px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px}
+.detail-meta span{color:var(--muted)}
+.size-heading{display:flex;justify-content:space-between;gap:12px;margin:22px 0 12px;font-size:12px}
+.size-options{display:flex;flex-wrap:wrap;gap:8px}
+.size-option{min-width:44px;padding:12px 14px;border:1px solid var(--line);background:transparent;font-size:12px}
+.size-option.selected{background:var(--ink);color:white;border-color:var(--ink)}
+.size-error{min-height:18px;margin-top:8px;color:#a33;font-size:11px}
+.detail-add{width:100%;margin-top:8px;border:0;border-radius:99px;padding:16px;background:var(--ink);color:white;font-size:12px}
+.detail-add:hover{background:var(--green)}
+.detail-footnote{margin-top:14px;color:var(--muted);font-size:10px;line-height:1.6}
+
+/* Cart drawer */
+.cart-drawer{position:fixed;top:0;right:0;z-index:31;display:flex;flex-direction:column;width:min(440px,100%);height:100dvh;padding:25px;background:var(--paper);transform:translateX(100%);transition:transform .35s}
+.cart-drawer.show{transform:translateX(0)}
+.cart-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.cart-header h2{font-family:var(--serif);font-size:32px;font-weight:500}
+.close-button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:transparent;font-size:22px}
+.cart-items{flex:1;overflow-y:auto;padding:18px 0}
+.empty-cart{padding:40px 0;color:var(--muted);text-align:center;font-size:14px;line-height:1.8}
+.cart-item{display:grid;grid-template-columns:75px 1fr auto;gap:13px;padding:14px 0;border-bottom:1px solid var(--line)}
+.cart-item img{width:75px;height:95px;object-fit:cover;background:#e5dfd4}
+.cart-item h3{margin:3px 0 5px;font-size:13px}
+.cart-item p{color:var(--muted);font-size:11px}
+.cart-item-price{font-size:12px;font-weight:600;white-space:nowrap}
+.quantity-controls{display:flex;align-items:center;gap:10px;margin-top:10px}
+.quantity-controls button{width:25px;height:25px;border:1px solid var(--line);border-radius:50%;background:transparent}
+.quantity-controls span{font-size:12px}
+.remove-button{margin-top:9px;border:0;border-bottom:1px solid var(--muted);background:transparent;color:var(--muted);font-size:10px}
+.cart-footer{padding-top:18px;border-top:1px solid var(--line)}
+.subtotal-row{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}
+.cart-note{margin-bottom:18px;color:var(--muted);font-size:11px;line-height:1.6}
+.checkout-button{width:100%;border:0;border-radius:99px;padding:16px;background:var(--ink);color:white;font-size:12px}
+.checkout-button:hover{background:var(--green)}
+.checkout-button:disabled{opacity:.4;cursor:not-allowed}
+
+/* Checkout */
+.checkout-modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:18px;background:#12141194;opacity:0;visibility:hidden;transition:.25s}
+.checkout-modal.show{opacity:1;visibility:visible}
+.checkout-panel{width:min(520px,100%);max-height:90dvh;overflow:auto;padding:28px;background:var(--paper);transform:translateY(15px);transition:.25s}
+.checkout-modal.show .checkout-panel{transform:translateY(0)}
+.checkout-title{display:flex;align-items:start;justify-content:space-between;gap:20px;margin-bottom:22px}
+.checkout-title h2{font-family:var(--serif);font-size:34px;font-weight:500}
+.checkout-title p{margin-top:6px;color:var(--muted);font-size:12px}
+.checkout-form{display:grid;gap:13px}
+.checkout-form label{display:grid;gap:7px;font-size:11px;color:var(--muted)}
+.checkout-form input,.checkout-form select{width:100%;border:1px solid var(--line);border-radius:4px;padding:13px;background:white;color:var(--ink);outline:none}
+.checkout-total{display:flex;justify-content:space-between;margin:7px 0;padding:15px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.checkout-disclaimer{color:var(--muted);font-size:10px;line-height:1.6}
+.success-message{display:none;padding:22px 0 8px;text-align:center}
+.success-message.show{display:block}
+.success-message h3{margin-bottom:10px;font-family:var(--serif);font-size:28px;font-weight:500}
+.success-message p{margin-bottom:20px;color:var(--muted);font-size:13px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:25px;z-index:60;padding:13px 20px;border-radius:99px;background:var(--ink);color:white;font-size:12px;opacity:0;pointer-events:none;transform:translate(-50%,15px);transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:900px){
+.hero{min-height:760px;align-items:flex-start;flex-direction:column}
+.shoe-3d-stage{position:relative;top:auto;right:auto;width:100%;height:420px;margin-top:10px}
+.shoe-orbit-ring{right:50%;top:68%;transform:translate(50%,-50%) rotate(-12deg)}
+.shoe-badge{bottom:24px;right:50%;transform:translateX(50%)}
+.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.story{gap:5%}
+.product-detail{gap:20px}
+.detail-copy{padding-top:20px}
+}
+@media(max-width:620px){
+.navbar{min-height:68px;padding:0 5%;gap:8px}
+.logo{font-size:23px}
+.nav-links{display:none;position:absolute;top:68px;left:0;right:0;padding:22px 5%;background:var(--paper);border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start;gap:20px}
+.nav-links.open{display:flex}
+.menu-button{display:inline-block}
+.bag-button{padding:10px 13px}
+.nav-actions{gap:6px}
+.hero{display:block;min-height:0;padding:55px 5% 32px}
+.hero-copy{max-width:100%}
+.hero h1{font-size:clamp(54px,16vw,84px)}
+.hero-copy p{max-width:310px;font-size:13px}
+.shoe-3d-stage{height:360px;margin-top:16px}
+.shoe-badge{bottom:12px;width:max-content;font-size:10px;padding:8px 13px}
+section{padding:70px 5%}
+.section-heading{align-items:flex-start;flex-direction:column}
+.product-grid{gap:22px 10px}
+.product-info{flex-direction:column;gap:6px}
+.story{grid-template-columns:1fr;gap:30px}
+.story-image{height:340px;min-height:0}
+.story-image img{min-height:0}
+.newsletter-form{flex-direction:column}
+footer{flex-direction:column;text-align:center}
+.product-modal{padding:0}
+.product-panel{max-height:100dvh;padding:16px}
+.product-detail{grid-template-columns:1fr;gap:15px}
+.main-photo-wrap{aspect-ratio:1.05}
+.detail-copy{padding:5px 0 15px}
+.detail-copy h2{font-size:34px}
+.detail-description{margin:14px 0}
+.detail-meta{padding:12px 0}
+.size-heading{margin:15px 0 10px}
+.cart-drawer{padding:20px}
+.checkout-panel{padding:22px}
+.quick-view{opacity:1;transform:none;left:5px;right:48px;bottom:7px;padding:8px;font-size:10px}
+.add-button{right:5px;bottom:7px;width:36px;height:36px}
+.tools-form{grid-template-columns:1fr}
+.tool-row input{max-width:100%}
+input,select{font-size:16px!important}
+.nav-links #adminOpen{width:100%;text-align:left}
+.product-card{animation:none}
+}
+
+.tools-section{background:var(--paper);border-top:1px solid var(--line)}.tools-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end}.tools-form label{display:grid;gap:7px;font-size:12px}.tools-form input,.tools-form select,.tool-input{width:100%;padding:13px;border:1px solid var(--line);background:var(--paper);border-radius:5px;color:var(--ink)}.tools-form button,.tool-button{padding:13px 18px;border:1px solid var(--line);border-radius:99px;background:var(--green);color:white}.table-wrap{overflow:auto;margin-top:22px;max-width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}th,td{padding:14px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}td button{margin-right:6px;padding:7px 12px;border:1px solid var(--line);background:var(--paper);border-radius:99px}.tool-row{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.tool-row input{max-width:220px}.stock-note{font-size:11px;color:var(--green);margin-top:6px}.admin-note{font-size:12px;color:var(--muted);margin:12px 0}.clear-cart{width:100%;margin-bottom:10px;background:transparent;color:var(--ink)}
+
+[hidden]{display:none!important}#adminLogin{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));max-height:90dvh;overflow:auto;border:0;background:var(--paper);color:var(--ink);padding:26px;border-radius:12px}#adminLogin::backdrop{background:#12141199}.product-image,.story-image,.main-photo-wrap{background:#e5dfd4}.product-image img,.story-image img,.main-photo{display:block;width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+
+<body>
+<div class="announcement">Good clothes deserve another story — give great clothes another life</div>
+
+<header class="navbar">
+<a class="logo" href="#">RELIC<span>S</span></a>
+<nav class="nav-links" id="navLinks">
+<a href="#shop">Shop</a><a href="#story">Our story</a><a href="#donate">Donate</a><a href="#inventory">Inventory</a><button type="button" class="bag-button" id="adminOpen">Admin Dashboard</button>
+</nav>
+<div class="nav-actions">
+<button class="bag-button" id="openCartButton" type="button">Bag (<span id="bagCount">0</span>)</button>
+<button class="menu-button" id="menuButton" type="button" aria-label="Open menu">☰</button>
+</div>
+</header>
+
+<main>
+<section class="hero">
+<div class="hero-copy">
+<span class="eyebrow">A second life for great style</span>
+<h1>Old soul.<br><em>New story.</em></h1>
+<p>A curated collection of pre-loved pieces with character. Find your next favourite and give it another chapter.</p>
+<a class="primary-button" href="#shop">Explore the collection <span>↗️</span></a>
+<div class="hero-note">ONE-OF-A-KIND FINDS · CONSCIOUS STYLE</div>
+</div>
+
+<!-- Subtle Backdrop Ring -->
+<div class="shoe-orbit-ring" aria-hidden="true"></div>
+
+<!-- Interactive Real-World 3D Shoe Stage -->
+<div class="shoe-3d-stage" id="shoe3dStage" aria-label="Interactive 3D Real Sneaker - drag to swirl"></div>
+
+<!-- Interactive Prompt Pill -->
+<div class="shoe-badge" aria-hidden="true">
+<span class="dot"></span>
+<span>3D RELIC · DRAG TO SWIRL</span>
+</div>
+</section>
+
+<div class="ticker"><div class="ticker-track">
+<span>Pre-loved, reimagined</span><span>Wear what matters</span><span>Good clothes, new stories</span><span>Find your relic</span>
+<span>Pre-loved, reimagined</span><span>Wear what matters</span><span>Good clothes, new stories</span><span>Find your relic</span>
+</div></div>
+
+<section id="shop">
+<div class="section-heading">
+<div><span class="eyebrow">The current collection</span><h2>Found for you.</h2></div>
+<p>Every piece has a past. Pick the one that belongs in your future.</p>
+</div>
+<div class="filters" id="filters">
+<button class="filter-button active" data-filter="all" type="button">All pieces</button>
+<button class="filter-button" data-filter="Upperwear" type="button">Upperwear</button>
+<button class="filter-button" data-filter="Jeans" type="button">Jeans</button>
+<button class="filter-button" data-filter="Jackets" type="button">Jackets</button>
+<button class="filter-button" data-filter="donated" type="button">Donated / Free</button>
+</div>
+<div class="product-grid" id="productGrid"></div>
+</section>
+
+<section id="donate" class="tools-section"><div class="section-heading"><div><span class="eyebrow">Give something back</span><h2>Pass it on.</h2></div><p>Donate an item and make it available to someone else for free.</p></div><form id="donateForm" class="tools-form"><label>Your name<input name="donor" required maxlength="80"></label><label>Category<select name="category"><option>Jeans</option><option>Jackets</option><option>Upperwear</option></select></label><label>Item name<input name="name" required maxlength="80"></label><label>Quantity<input name="qty" type="number" min="1" max="10000" required></label><button>Donate item ↗️</button></form></section>
+<section id="inventory"><div class="section-heading"><div><span class="eyebrow">Store catalogue</span><h2>All inventory.</h2></div></div><div class="table-wrap" id="inventoryTable"></div></section>
+<section id="admin" class="tools-section" hidden><div class="section-heading"><div><span class="eyebrow">Store management</span><h2>Admin dashboard.</h2></div></div><p class="admin-note">Local demo dashboard. <button type="button" class="tool-button" id="adminLogout">Log out &amp; close</button></p><form id="adminForm" class="tools-form"><label>Item ID<input name="id" type="number" min="1" max="999999" required></label><label>Category<select name="category"><option>Jeans</option><option>Jackets</option><option>Upperwear</option></select></label><label>Item name<input name="name" required maxlength="80"></label><label>Price (Rs.)<input name="price" type="number" min="0" step="0.01" required></label><label>Stock<input name="qty" type="number" min="0" max="10000" required></label><button>Add new item</button></form><div class="tool-row"><input class="tool-input" id="searchId" type="number" placeholder="Search by item ID"><button class="tool-button" id="searchAdmin">Search</button><button class="tool-button" id="sortAdmin">Sort by price ↑</button><button class="tool-button" id="showAllAdmin">Show all</button><button class="tool-button" id="exportInventory">Export inventory TXT</button><button class="tool-button" id="exportDonations">Export donations TXT</button></div><div class="table-wrap" id="adminTable"></div></section><section class="story" id="story">
+<div class="story-image"><img src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=1200&q=85" alt="Clothing in a shop" loading="lazy"></div>
+<div class="story-copy">
+<span class="eyebrow">The RELICS point of view</span>
+<h2>Style should have a past.</h2>
+<p>RELICS is built around the belief that great clothes don't stop being great after one owner. We search for pieces with personality, give them a second chance, and help you find something that feels like you.</p>
+<a class="text-link" href="#shop">Find your next favourite <span>↗️</span></a>
+</div>
+</section>
+
+<section class="newsletter" id="newsletter">
+<span class="eyebrow">Letters from RELICS</span>
+<h2>Good finds.<br>In your inbox.</h2>
+<p>Get first look at new arrivals, rare finds, and little notes on wearing things longer.</p>
+<form class="newsletter-form" id="newsletterForm">
+<input type="email" placeholder="Your email address" aria-label="Your email address" required>
+<button type="submit">Keep me posted ↗️</button>
+</form>
+</section>
+</main>
+
+<footer>
+<a class="logo" href="#">RELIC<span>S</span></a>
+<span>Pre-loved, reimagined.</span>
+<span>©️ <span id="year"></span> RELICS. Made for another story.</span>
+</footer>
+
+<div class="overlay" id="overlay"></div>
+
+<!-- Product detail window -->
+<div class="product-modal" id="productModal" role="dialog" aria-modal="true" aria-label="Product details">
+<div class="product-panel">
+<button class="modal-close" id="closeProductButton" type="button" aria-label="Close product details">×</button>
+<div class="product-detail">
+<div class="gallery">
+<div class="main-photo-wrap">
+<img class="main-photo" id="mainPhoto" src="" alt="">
+<button class="gallery-arrow prev" id="previousPhoto" type="button" aria-label="Previous photo">‹</button>
+<button class="gallery-arrow next" id="nextPhoto" type="button" aria-label="Next photo">›</button>
+</div>
+<div class="thumbnails" id="thumbnails"></div>
+</div>
+<div class="detail-copy">
+<span class="detail-tag" id="detailTag"></span>
+<h2 id="detailName"></h2>
+<div class="detail-price" id="detailPrice"></div>
+<p class="detail-description" id="detailDescription"></p>
+<div class="detail-meta">
+<div><span>Condition:</span> Carefully checked pre-loved item</div>
+<div><span>Shipping:</span> Demo — no shipping fee</div>
+<div><span>Availability:</span> See current stock in the collection</div>
+</div>
+<div class="size-heading"><strong>Choose your size</strong><span id="sizeHelp">Required</span></div>
+<div class="size-options" id="sizeOptions"></div>
+<div class="size-error" id="sizeError"></div>
+<button class="detail-add" id="detailAddButton" type="button">Add to bag</button>
+<p class="detail-footnote">Please check the size and product details before ordering. As these are pre-loved finds, availability may be limited.</p>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Shopping bag -->
+<aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag" aria-hidden="true">
+<div class="cart-header"><h2>Your bag</h2><button class="close-button" id="closeCartButton" type="button" aria-label="Close bag">×</button></div>
+<div class="cart-items" id="cartItems"></div>
+<div class="cart-footer">
+<div class="subtotal-row"><span>Subtotal</span><strong id="cartSubtotal">Rs. 0</strong></div>
+<p class="cart-note">Demo checkout: no shipping fees are charged.</p>
+<button class="tool-button clear-cart" id="clearCart">Clear cart</button><button class="checkout-button" id="checkoutButton" type="button" disabled>Continue to checkout</button>
+</div>
+</aside>
+
+<!-- Demo checkout -->
+<div class="checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutHeading">
+<div class="checkout-panel">
+<div class="checkout-title">
+<div><h2 id="checkoutHeading">Checkout</h2><p>Enter your details to complete this demo order.</p></div>
+<button class="close-button" id="closeCheckoutButton" type="button" aria-label="Close checkout">×</button>
+</div>
+<form class="checkout-form" id="checkoutForm">
+<label>Full name<input name="name" type="text" autocomplete="name" required></label>
+<label>Email address<input name="email" type="email" autocomplete="email" required></label>
+<label>Phone number<input name="phone" type="tel" autocomplete="tel" required></label>
+<label>Delivery address<input name="address" type="text" autocomplete="street-address" required></label>
+<label>Payment method
+<select name="payment" required>
+<option value="">Choose a payment method</option>
+<option value="cash">Cash on delivery (demo)</option>
+<option value="online">Online payment (demo only)</option>
+</select>
+</label>
+<div class="checkout-total"><span>Order total</span><strong id="checkoutTotal">Rs. 0</strong></div>
+<p class="checkout-disclaimer">Demo only: no payment is taken and no order is sent to a server.</p>
+<button class="checkout-button" type="submit">Place demo order</button>
+</form>
+<div class="success-message" id="successMessage">
+<h3>Order received!</h3>
+<p>Your demo order has been completed on this page. No real payment was processed.</p>
+<button class="checkout-button" id="finishOrderButton" type="button">Back to shopping</button>
+</div>
+</div>
+</div>
+
+<dialog id="adminLogin" aria-labelledby="adminLoginTitle"><form id="adminLoginForm" class="checkout-form"><div class="checkout-title"><div><h2 id="adminLoginTitle">Admin access</h2><p>Enter the store password to continue.</p></div><button type="button" class="close-button" id="adminCancel" aria-label="Close">×</button></div><label>Password<input id="adminPassword" type="password" required autocomplete="current-password"></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="showPassword" style="width:auto"> Show password</label><p id="adminError" role="alert" style="color:#a33;font-size:13px"></p><button class="checkout-button" type="submit">Unlock dashboard</button></form></dialog><div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   REAL SCANNED 3D SNEAKER ENGINE (Three.js + GLTFLoader)
+   ========================================================= */
+(function initReal3DShoe() {
+  const container = document.getElementById('shoe3dStage');
+  if (!container || typeof THREE === 'undefined') return;
+
+  const scene = new THREE.Scene();
+
+  // Perspective camera tuned so the sneaker pops forward out of the screen
+  const camera = new THREE.PerspectiveCamera(
+    32,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    100
+  );
+  camera.position.set(0, 0.35, 3.6);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  container.appendChild(renderer.domElement);
+
+  // Photorealistic Studio Environment Lighting (gives real fabric & rubber PBR reflections)
+  if (typeof THREE.RoomEnvironment !== 'undefined') {
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  }
+
+  const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.35);
+  keyLight.position.set(3, 5, 4);
+  keyLight.castShadow = true;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xd9ed9b, 0.7);
+  rimLight.position.set(-4, 2, -3);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.DirectionalLight(0xffffff, 0.55);
+  fillLight.position.set(-2, -1, 4);
+  scene.add(fillLight);
+
+  // Smooth 360° Swirl OrbitControls
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.enableZoom = false; // Keep hero layout intact while swirling
+  controls.enablePan = false;
+  controls.rotateSpeed = 0.85;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 1.4;
+
+  let isUserInteracting = false;
+  controls.addEventListener('start', () => {
+    isUserInteracting = true;
+    controls.autoRotate = false;
+  });
+  controls.addEventListener('end', () => {
+    isUserInteracting = false;
+    // Resume gentle showcase spin 1.8s after user finishes swirling
+    setTimeout(() => {
+      if (!isUserInteracting) controls.autoRotate = true;
+    }, 1800);
+  });
+
+  // Soft Ground Contact Shadow beneath the floating sneaker
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 256;
+  shadowCanvas.height = 256;
+  const sCtx = shadowCanvas.getContext('2d');
+  const grad = sCtx.createRadialGradient(128, 128, 14, 128, 128, 120);
+  grad.addColorStop(0, 'rgba(32, 35, 30, 0.30)');
+  grad.addColorStop(0.55, 'rgba(32, 35, 30, 0.10)');
+  grad.addColorStop(1, 'rgba(32, 35, 30, 0)');
+  sCtx.fillStyle = grad;
+  sCtx.fillRect(0, 0, 256, 256);
+
+  const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+  const shadowPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.3, 1.4),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+  );
+  shadowPlane.rotation.x = -Math.PI / 2;
+  shadowPlane.position.set(0, -0.64, 0);
+  scene.add(shadowPlane);
+
+  // Floating Shoe Container Group
+  const shoeGroup = new THREE.Group();
+  scene.add(shoeGroup);
+
+  // Load Authentic 3D Photogrammetry Sneaker Model (Khronos Official GLTF Sample)
+  const loader = new THREE.GLTFLoader();
+  if (typeof THREE.DRACOLoader !== 'undefined') {
+    const dracoLoader = new THREE.DRACOLoader();
+    dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+    loader.setDRACOLoader(dracoLoader);
+  }
+
+  const SHOE_GLB_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MaterialsVariantsShoe/glTF-Binary/MaterialsVariantsShoe.glb';
+
+  loader.load(
+    SHOE_GLB_URL,
+    (gltf) => {
+      const model = gltf.scene;
+
+      // Auto-center and normalize scale so it pops boldly out of the hero
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const scaleFactor = 2.15 / maxDim;
+
+      model.scale.setScalar(scaleFactor);
+      model.position.sub(center.multiplyScalar(scaleFactor));
+
+      // Angle the sneaker dynamically toward the viewer like in your photo
+      model.rotation.set(0.22, -0.62, -0.24);
+
+      model.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material) {
+            child.material.envMapIntensity = 1.15;
+          }
+        }
+      });
+
+      shoeGroup.add(model);
+    },
+    undefined,
+    (err) => {
+      console.warn('Primary 3D shoe CDN unreachable, trying fallback mirror...', err);
+      loader.load(
+        'https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Models@master/2.0/MaterialsVariantsShoe/glTF-Binary/MaterialsVariantsShoe.glb',
+        (gltf) => {
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+          const scaleFactor = 2.15 / Math.max(size.x, size.y, size.z);
+          model.scale.setScalar(scaleFactor);
+          model.position.sub(center.multiplyScalar(scaleFactor));
+          model.rotation.set(0.22, -0.62, -0.24);
+          shoeGroup.add(model);
+        }
+      );
+    }
+  );
+
+  // Responsive Resize
+  function onResize() {
+    if (!container) return;
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    shoeGroup.scale.setScalar(w < 520 ? 0.88 : 1.08);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  // Render & Levitation Loop
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
+
+    // Smooth floating bobbing + pop-out Z depth
+    const floatY = Math.sin(elapsed * 2.0) * 0.055 + 0.06;
+    shoeGroup.position.y = floatY;
+    shoeGroup.position.z = 0.25 + Math.cos(elapsed * 2.0) * 0.04;
+
+    // Reactive ground shadow scale
+    const shadowScale = 1 - floatY * 0.65;
+    shadowPlane.scale.set(shadowScale, shadowScale, 1);
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* =========================================================
+   3D TILT INTERACTION ON PRODUCT CARDS
+   ========================================================= */
+document.addEventListener('mousemove', (e) => {
+  const card = e.target.closest('.product-card');
+  if (!card || window.innerWidth <= 620) return;
+  const rect = card.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width - 0.5;
+  const y = (e.clientY - rect.top) / rect.height - 0.5;
+  card.style.transform = `rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-4px)`;
+});
+document.addEventListener('mouseout', (e) => {
+  const card = e.target.closest('.product-card');
+  if (card) card.style.transform = '';
+});
+
+/* =========================================================
+   ORIGINAL RELICS STORE LOGIC (UNCHANGED)
+   ========================================================= */
+const originalProducts = [
+{
+id:1, name:"The Everyday Tee", category:"tops", detail:"Vintage cotton · Unisex",
+price:1800, tag:"Vintage find", sizes:["S","M","L","XL"],
+description:"A relaxed everyday cotton tee with a soft feel and an easy vintage look. Pair it with denim, relaxed trousers, or layer it under your favourite jacket.",
+photos:[
+"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:2, name:"Classic Denim", category:"bottoms", detail:"Relaxed fit · Denim",
+price:3200, tag:"One of a kind", sizes:["28","30","32","34"],
+description:"A classic denim staple with a relaxed shape and a timeless wash. An easy piece for everyday outfits, made to be worn season after season.",
+photos:[
+"https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:3, name:"Retro Runner", category:"shoes", detail:"Pre-loved sneakers",
+price:4500, tag:"Good condition", sizes:["39","40","41","42","43"],
+description:"A sporty retro-inspired sneaker for daily wear. Its classic shape works with denim, casual trousers, and relaxed streetwear looks.",
+photos:[
+"https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:4, name:"Weekend Shirt", category:"tops", detail:"Linen blend · Relaxed fit",
+price:2600, tag:"Easy favourite", sizes:["S","M","L","XL"],
+description:"A versatile button-up for slow weekends and everyday layering. Wear it open over a tee or buttoned up for a clean, relaxed look.",
+photos:[
+"https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:5, name:"Utility Trousers", category:"bottoms", detail:"Straight leg · Casual",
+price:3500, tag:"Reworked classic", sizes:["28","30","32","34","36"],
+description:"Practical utility trousers with a relaxed straight-leg shape. A versatile wardrobe piece with room to move and plenty of styling options.",
+photos:[
+"https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1517438476312-10d79c077509?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:6, name:"Canvas Low Tops", category:"shoes", detail:"Everyday canvas shoes",
+price:2900, tag:"Rare find", sizes:["38","39","40","41","42"],
+description:"Simple canvas low-tops that work with almost anything. A casual everyday pair with a clean silhouette and easy-to-style design.",
+photos:[
+"https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1495555961986-6d4c1ecb7be3?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:7, name:"Soft Knit Sweater", category:"tops", detail:"Cozy knit · Relaxed fit",
+price:3900, tag:"Cold-weather pick", sizes:["S","M","L"],
+description:"A soft knit layer for cooler days. Its relaxed shape makes it easy to wear over a tee or style with your favourite denim.",
+photos:[
+"https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=1000&q=85"
+]
+},
+{
+id:8, name:"Everyday Tote", category:"accessories", detail:"Canvas carry-all",
+price:1500, tag:"Useful forever", sizes:["One size"],
+description:"A practical tote for your everyday essentials. Lightweight, versatile, and easy to carry from errands to weekend plans.",
+photos:[
+"https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1000&q=85",
+"https://images.unsplash.com/photo-1591561954557-26941169b49e?auto=format&fit=crop&w=1000&q=85"
+]
+}
+];
+
+const escapeHTML = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = (key,fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
+const store = (key,value) => {try {localStorage.setItem(key,JSON.stringify(value));} catch {showToast('Browser storage unavailable; changes are temporary.');}};
+const makeProduct = (id,category,name,price,qty,donated=false) => ({id,category,name,price,qty,donated,detail:category,tag:donated?'Donated · Free':'Pre-loved',sizes:['As listed'],description:donated?'A donated item available free of charge.':'A pre-loved piece from our inventory.',photos:category==='Jeans'?[...originalProducts[1].photos]:category==='Jackets'?['https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80']: /hoodie/i.test(name)?['https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80']:[...originalProducts[0].photos]});
+let products=load('relics.inventory.v2',[makeProduct(101,'Jeans','Baggy Jeans',2000,5),makeProduct(201,'Jackets','Leather Jacket',4500,2),makeProduct(301,'Upperwear','Thrift Hoodie',1500,6)]);
+products=products.map(p=>({...p,photos:makeProduct(p.id,p.category,p.name,p.price,p.qty,p.donated).photos}));
+let donations=load('relics.donations.v2',[]);
+let activeCategory='all';
+const $ = id => document.getElementById(id);
+const productGrid = $("productGrid");
+const cartDrawer = $("cartDrawer");
+const cartItems = $("cartItems");
+const overlay = $("overlay");
+const productModal = $("productModal");
+const checkoutModal = $("checkoutModal");
+let cart = load("relics.cart.v2", []);
+let selectedProduct = null;
+let selectedSize = "";
+let currentPhoto = 0;
+let toastTimer;
+
+function formatPrice(amount) {
+return "Rs. " + amount.toLocaleString("en-PK");
+}
+
+function showToast(message) {
+$("toast").textContent = message;
+$("toast").classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200);
+}
+
+function renderProducts(category = "all") {
+activeCategory=category;
+const list = category === "all" ? products : products.filter(p => category === "donated" ? p.donated : p.category === category);
+productGrid.innerHTML = list.map((p, i) => `
+<article class="product-card" data-product="${p.id}" style="animation-delay:${i * 50}ms">
+<div class="product-image">
+<img src="${p.photos[0]}" alt="${escapeHTML(p.name)}" loading="lazy">
+<span class="product-tag">${p.tag}</span>
+<button class="quick-view" type="button" data-view="${p.id}">View product details ↗️</button>
+<button class="add-button" type="button" data-view="${p.id}" aria-label="View ${escapeHTML(p.name)} details">+</button>
+</div>
+<div class="product-info">
+<div><h3>${escapeHTML(p.name)}</h3><p>${p.detail}</p><p class="stock-note">ID ${p.id} · ${p.qty} in stock</p></div>
+<span class="product-price">${formatPrice(p.price)}</span>
+</div>
+</article>
+`).join("") || "<p>No items in this category yet.</p>";
+}
+
+function openProduct(productId) {
+selectedProduct = products.find(p => p.id === Number(productId));
+if (!selectedProduct) return;
+selectedSize = "";
+$("detailAddButton").disabled = selectedProduct.qty <= 0;
+$("detailAddButton").textContent = selectedProduct.qty <= 0 ? "Out of stock" : "Add to bag";
+currentPhoto = 0;
+
+$("detailTag").textContent = selectedProduct.tag;
+$("detailName").textContent = selectedProduct.name;
+$("detailPrice").textContent = formatPrice(selectedProduct.price);
+$("detailDescription").textContent = selectedProduct.description;
+$("sizeError").textContent = "";
+$("sizeHelp").textContent = "Required";
+
+$("sizeOptions").innerHTML = selectedProduct.sizes.map(size => `
+<button type="button" class="size-option" data-size="${size}">${size}</button>
+`).join("");
+
+renderGallery();
+productModal.classList.add("show");
+overlay.classList.add("show");
+document.body.style.overflow = "hidden";
+}
+
+function renderGallery() {
+const photos = selectedProduct.photos;
+delete $("mainPhoto").dataset.photoAttempt;
+$("mainPhoto").src = photos[currentPhoto];
+$("mainPhoto").alt = selectedProduct.name + " photo " + (currentPhoto + 1);
+
+$("thumbnails").innerHTML = photos.map((photo, index) => `
+<button type="button" class="thumbnail ${index === currentPhoto ? "active" : ""}" data-photo="${index}" aria-label="Show product photo ${index + 1}">
+<img src="${photo}" alt="">
+</button>
+`).join("");
+}
+
+function closeProduct() {
+productModal.classList.remove("show");
+if (!cartDrawer.classList.contains("show") && !checkoutModal.classList.contains("show")) {
+overlay.classList.remove("show");
+document.body.style.overflow = "";
+}
+}
+
+function changePhoto(direction) {
+if (!selectedProduct) return;
+currentPhoto = (currentPhoto + direction + selectedProduct.photos.length) % selectedProduct.photos.length;
+renderGallery();
+}
+
+function addToCart(product, size) {
+if (cart.filter(i=>i.id===product.id).reduce((a,i)=>a+i.quantity,0)>=product.qty) {showToast("Not enough stock");return false;}
+const key = product.id + "-" + size;
+const existing = cart.find(item => item.key === key);
+
+if (existing) existing.quantity++;
+else cart.push({
+key,
+id: product.id,
+name: product.name,
+size,
+price: product.price,
+image: product.photos[0],
+quantity: 1
+});
+
+updateCart();
+return true;
+}
+
+function updateCart() {
+store("relics.cart.v2",cart);
+const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+$("bagCount").textContent = count;
+$("cartSubtotal").textContent = formatPrice(total);
+$("checkoutTotal").textContent = formatPrice(total);
+$("checkoutButton").disabled = cart.length === 0;
+
+if (!cart.length) {
+cartItems.innerHTML = `<div class="empty-cart">Your bag is taking a little break.<br>Find something you love and add it here.</div>`;
+return;
+}
+
+cartItems.innerHTML = cart.map(item => `
+<div class="cart-item">
+<img src="${item.image}" alt="${escapeHTML(item.name)}">
+<div>
+<h3>${escapeHTML(item.name)}</h3>
+<p>Size: ${item.size}</p>
+<div class="quantity-controls">
+<button type="button" data-change="-1" data-key="${item.key}" aria-label="Decrease quantity">−</button>
+<span>${item.quantity}</span>
+<button type="button" data-change="1" data-key="${item.key}" aria-label="Increase quantity">+</button>
+</div>
+<button class="remove-button" type="button" data-remove="${item.key}">Remove</button>
+</div>
+<span class="cart-item-price">${formatPrice(item.price * item.quantity)}</span>
+</div>
+`).join("");
+}
+
+function changeCartQuantity(key, change) {
+const item = cart.find(i => i.key === key);
+if (!item) return;
+const product=products.find(p=>p.id===item.id);
+if(change>0 && (!product || cart.filter(i=>i.id===item.id).reduce((a,i)=>a+i.quantity,0)>=product.qty)){showToast("Not enough stock");return;}
+item.quantity += change;
+if (item.quantity <= 0) cart = cart.filter(i => i.key !== key);
+updateCart();
+}
+
+function openCart() {
+closeProduct();
+overlay.classList.add("show");
+cartDrawer.classList.add("show");
+cartDrawer.setAttribute("aria-hidden", "false");
+document.body.style.overflow = "hidden";
+}
+
+function closeCart() {
+cartDrawer.classList.remove("show");
+cartDrawer.setAttribute("aria-hidden", "true");
+if (!productModal.classList.contains("show") && !checkoutModal.classList.contains("show")) {
+overlay.classList.remove("show");
+document.body.style.overflow = "";
+}
+}
+
+function openCheckout() {
+if (!cart.length) return;
+closeCart();
+checkoutModal.classList.add("show");
+$("checkoutForm").style.display = "grid";
+$("successMessage").classList.remove("show");
+$("checkoutTotal").textContent = formatPrice(cart.reduce((sum, item) => sum + item.price * item.quantity, 0));
+document.body.style.overflow = "hidden";
+}
+
+function closeCheckout() {
+checkoutModal.classList.remove("show");
+overlay.classList.remove("show");
+document.body.style.overflow = "";
+}
+
+/* Product cards and filters */
+productGrid.addEventListener("click", event => {
+const viewButton = event.target.closest("[data-view]");
+const card = event.target.closest("[data-product]");
+if (viewButton) openProduct(viewButton.dataset.view);
+else if (card) openProduct(card.dataset.product);
+});
+
+$("filters").addEventListener("click", event => {
+const button = event.target.closest("[data-filter]");
+if (!button) return;
+document.querySelectorAll(".filter-button").forEach(b => b.classList.toggle("active", b === button));
+renderProducts(button.dataset.filter);
+});
+
+/* Product detail gallery and size picker */
+$("thumbnails").addEventListener("click", event => {
+const button = event.target.closest("[data-photo]");
+if (!button) return;
+currentPhoto = Number(button.dataset.photo);
+renderGallery();
+});
+$("previousPhoto").addEventListener("click", () => changePhoto(-1));
+$("nextPhoto").addEventListener("click", () => changePhoto(1));
+
+$("sizeOptions").addEventListener("click", event => {
+const button = event.target.closest("[data-size]");
+if (!button) return;
+selectedSize = button.dataset.size;
+document.querySelectorAll(".size-option").forEach(b => b.classList.toggle("selected", b === button));
+$("sizeError").textContent = "";
+$("sizeHelp").textContent = selectedSize;
+});
+
+$("detailAddButton").addEventListener("click", () => {
+if (!selectedProduct) return;
+if (!selectedSize) {
+$("sizeError").textContent = "Please choose a size before adding this item.";
+return;
+}
+if (!addToCart(selectedProduct, selectedSize)) return;
+closeProduct();
+showToast(selectedProduct.name + " added to your bag");
+});
+
+/* Cart */
+$("openCartButton").addEventListener("click", openCart);
+$("closeCartButton").addEventListener("click", closeCart);
+
+cartItems.addEventListener("click", event => {
+const change = event.target.closest("[data-change]");
+const remove = event.target.closest("[data-remove]");
+
+if (change) changeCartQuantity(change.dataset.key, Number(change.dataset.change));
+if (remove) {
+cart = cart.filter(item => item.key !== remove.dataset.remove);
+updateCart();
+showToast("Item removed from your bag");
+}
+});
+
+/* Checkout demo */
+$("checkoutButton").addEventListener("click", openCheckout);
+$("closeCheckoutButton").addEventListener("click", closeCheckout);
+
+$("checkoutForm").addEventListener("submit", event => {
+event.preventDefault();
+if (!event.currentTarget.reportValidity()) return;
+for(const item of cart){const p=products.find(p=>p.id===item.id);if(!p || cart.filter(i=>i.id===item.id).reduce((a,i)=>a+i.quantity,0)>p.qty){showToast("Stock changed. Please update your bag.");return;}}
+for(const item of cart) products.find(p=>p.id===item.id).qty-=item.quantity;
+refreshInventory();
+event.currentTarget.style.display = "none";
+$("successMessage").classList.add("show");
+cart = [];
+updateCart();
+});
+
+$("finishOrderButton").addEventListener("click", () => {
+closeCheckout();
+$("checkoutForm").reset();
+showToast("Thanks for shopping with RELICS!");
+});
+
+/* Other interactions */
+$("menuButton").addEventListener("click", () => $("navLinks").classList.toggle("open"));
+document.querySelectorAll("#navLinks a").forEach(link => {
+link.addEventListener("click", () => $("navLinks").classList.remove("open"));
+});
+
+$("newsletterForm").addEventListener("submit", event => {
+event.preventDefault();
+event.currentTarget.reset();
+showToast("You're on the list — thank you!");
+});
+
+$("overlay").addEventListener("click", () => {
+closeProduct();
+closeCart();
+});
+
+$("closeProductButton").addEventListener("click", closeProduct);
+
+document.addEventListener("keydown", event => {
+if (event.key === "Escape") {
+closeProduct();
+closeCart();
+closeCheckout();
+}
+});
+
+function renderTable(target,list,admin=false){$(target).innerHTML='<table><thead><tr><th>ID</th><th>Category</th><th>Name</th><th>Price</th><th>Stock</th><th>Status</th>'+(admin?'<th>Actions</th>':'')+'</tr></thead><tbody>'+list.map(p=>`<tr><td>${p.id}</td><td>${escapeHTML(p.category)}</td><td>${escapeHTML(p.name)}</td><td>${formatPrice(p.price)}</td><td>${p.qty}</td><td>${p.donated?'Donated':'Regular'}</td>${admin?`<td><button data-edit="${p.id}">Update</button><button data-delete="${p.id}">Delete</button></td>`:''}</tr>`).join('')+'</tbody></table>';if(!list.length)$(target).innerHTML+='<p class="admin-note">No matching items.</p>';}
+function refreshInventory(){store('relics.inventory.v2',products);renderProducts(activeCategory);renderTable('inventoryTable',products);renderTable('adminTable',products,true);}
+$('donateForm').addEventListener('submit',e=>{e.preventDefault();if(products.length>=100)return showToast('Inventory is full');const f=new FormData(e.target);if(!f.get('name').trim()||!f.get('donor').trim())return showToast('Enter valid names');let id=501+products.length;while(products.some(p=>p.id===id)||donations.some(d=>d.id===id))id++;const p=makeProduct(id,f.get('category'),f.get('name').trim(),0,Number(f.get('qty')),true);products.push(p);donations.push({id,donor:f.get('donor').trim(),category:p.category,name:p.name,qty:p.qty});store('relics.donations.v2',donations);refreshInventory();e.target.reset();showToast('Thank you! Your item is now available for free.');});
+$('adminForm').addEventListener('submit',e=>{e.preventDefault();if(!adminUnlocked)return;const f=new FormData(e.target),id=Number(f.get('id'));if(products.length>=100||products.some(p=>p.id===id)||!f.get('name').trim())return showToast('Invalid name, duplicate ID or full inventory');products.push(makeProduct(id,f.get('category'),f.get('name').trim(),Number(f.get('price')),Number(f.get('qty'))));refreshInventory();e.target.reset();showToast('Item added');});
+$('searchAdmin').onclick=()=>renderTable('adminTable',products.filter(p=>p.id===Number($('searchId').value)),true);
+$('showAllAdmin').onclick=()=>renderTable('adminTable',products,true);
+$('sortAdmin').onclick=()=>{if(!adminUnlocked)return;products.sort((a,b)=>a.price-b.price);refreshInventory();};
+$('adminTable').onclick=e=>{if(!adminUnlocked)return;const b=e.target.closest('button');if(!b)return;const p=products.find(p=>p.id===Number(b.dataset.edit||b.dataset.delete));if(!p)return;if(b.dataset.delete){if(!confirm('Delete '+p.name+'?'))return;products=products.filter(x=>x!==p);cart=cart.filter(x=>x.id!==p.id);}else{const price=p.donated?'0':prompt('New price (Rs.)',p.price);if(price===null)return;const qty=prompt('New stock',p.qty);if(qty===null)return;if(!price.trim()||!qty.trim()||!Number.isFinite(Number(price))||Number(price)<0||!Number.isInteger(Number(qty))||Number(qty)<0||Number(qty)>10000)return showToast('Invalid price or stock');p.price=Number(price);p.qty=Number(qty);cart.filter(x=>x.id===p.id).forEach(x=>x.price=p.price);}refreshInventory();updateCart();};
+$('clearCart').onclick=()=>{cart=[];updateCart();showToast('Cart cleared');};
+function exportText(name,rows){const url=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+const fileName=v=>v.trim().replace(/\s+/g,'_');
+$('exportInventory').onclick=()=>exportText('relics_inventory.txt',products.map(p=>[p.id,p.category,fileName(p.name),p.price,p.qty,p.donated?1:0].join(' ')));
+$('exportDonations').onclick=()=>exportText('donated_items.txt',donations.map(d=>[d.id,fileName(d.donor),d.category,fileName(d.name),d.qty].join(' ')));
+
+let adminUnlocked=false;
+const login=$('adminLogin');
+$('adminOpen').onclick=()=>{$('navLinks').classList.remove('open');if(adminUnlocked){$('admin').scrollIntoView();return;} $('adminLoginForm').reset();$('adminPassword').type='password';$('adminError').textContent='';login.showModal();$('adminPassword').focus();};
+$('adminCancel').onclick=()=>login.close();
+$('showPassword').onchange=e=>$('adminPassword').type=e.target.checked?'text':'password';
+$('adminLoginForm').onsubmit=e=>{e.preventDefault();if($('adminPassword').value!=='Relics123'){$('adminError').textContent='Incorrect password. Try again.';return;}adminUnlocked=true;login.close();$('adminPassword').value='';$('admin').hidden=false;$('admin').scrollIntoView({behavior:'smooth'});};
+$('adminLogout').onclick=()=>{adminUnlocked=false;$('admin').hidden=true;window.scrollTo({top:0,behavior:'smooth'});};
+function fallbackImage(img){
+const text=(img.alt+' '+img.src).toLowerCase();
+const ids=/jean|denim|1542272604/.test(text)?['1541099649105-f69ad21f3246','1473966968600-fa801b869a1a']: /jacket|1551028719/.test(text)?['1543076447-215ad9ba6923','1598033129183-c4f50c736f10']: /hoodie|1556821840/.test(text)?['1578681994506-b8f463449011','1620799140408-edc6dcb6d633']: ['1521572163474-6864f9cf17ab','1503341504253-dff4815485f1'];
+const attempt=Number(img.dataset.photoAttempt||0); if(attempt>=ids.length){img.alt=img.alt||'Clothing photograph unavailable';return;} img.dataset.photoAttempt=attempt+1; img.src='https://images.unsplash.com/photo-'+ids[attempt]+'?auto=format&fit=crop&w=700&q=80';
+}
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')fallbackImage(e.target);},true);
+refreshInventory();
+$("year").textContent = new Date().getFullYear();
+renderProducts();
+updateCart();
+</script>
+</body>
+</html>
